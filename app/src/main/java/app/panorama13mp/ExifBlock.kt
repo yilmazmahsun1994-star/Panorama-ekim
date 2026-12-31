@@ -33,7 +33,7 @@ object ExifBlock {
             tmp.outputStream().use { dot.compress(Bitmap.CompressFormat.JPEG, 50, it) }
             val from = ExifInterface(source)
             ExifInterface(tmp).apply {
-                for (tag in COPIED) from.getAttribute(tag)?.let { setAttribute(tag, it) }
+                copy(from, this)
                 setAttribute(ExifInterface.TAG_SOFTWARE, "Panorama 13MP")
                 setAttribute(ExifInterface.TAG_ORIENTATION, "1")
                 setAttribute(ExifInterface.TAG_IMAGE_WIDTH, "$width")
@@ -47,6 +47,11 @@ object ExifBlock {
             tmp.delete()
         }
     }.getOrNull()
+
+    /** Tarih ve kamera bilgisini aktarır. Yön ve boyut aktarılmaz: hedefin piksellerine uymayabilir. */
+    fun copy(from: ExifInterface, to: ExifInterface) {
+        for (tag in COPIED) from.getAttribute(tag)?.let { to.setAttribute(tag, it) }
+    }
 
     /** Fotoğrafın çekildiği an (ms); bilgi yoksa null. */
     fun takenAt(exif: ExifInterface): Long? = parseTime(

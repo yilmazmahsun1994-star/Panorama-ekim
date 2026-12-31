@@ -280,6 +280,17 @@ int check(const Args& a) {
         sum += px;
     }
     printf("hizalama : ortalama %.2f px, en kotu %.2f px (tam cozunurlukte)\n", sum / r.placedByImage.size(), worst);
+    // Odak hatası bütün dönüşleri aynı oranda ölçekler (görüntüde fark edilmez), yanlış eşleşme ise tek bir
+    // adımı bozar: ikisini ayırt etmek için adımların gerçeğe oranı
+    printf("adimlar  :");
+    for (size_t k = 1; k < r.placedByImage.size(); ++k) {
+        const int i = r.placedByImage[k - 1], j = r.placedByImage[k];
+        Vec3d e, t;
+        Rodrigues(r.rotations[i].t() * r.rotations[j], e);
+        Rodrigues(truth[i].t() * truth[j], t);
+        printf(" %.4f", norm(e) / norm(t));
+    }
+    printf(" (gercege orani)\n");
     if (!r.placedBySensor.empty()) {
         double off = 0, rel = 0;
         for (size_t k = 0; k < r.placedBySensor.size(); ++k) {

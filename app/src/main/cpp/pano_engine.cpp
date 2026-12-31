@@ -775,7 +775,8 @@ private:
             parallelRun(threads_, int(round.size()), [&](int p) {
                 const int i = round[p].first, j = round[p].second;
                 std::vector<UMat> pairImg{img[i], img[j]}, pairMask{mask[i], mask[j]};
-                detail::GraphCutSeamFinder(detail::GraphCutSeamFinderBase::COST_COLOR_GRAD)
+                // COST_COLOR_GRAD eki güçlü kenarlara çeker; elde çekimdeki paralaksta kayma tam orada görünür
+                detail::GraphCutSeamFinder(detail::GraphCutSeamFinderBase::COST_COLOR)
                     .find(pairImg, {corners[i], corners[j]}, pairMask);
             }, [&](float p) { report(Stage::Seams, 0.4f + 0.6f * (done + p * round.size()) / total); });
             done += int(round.size());
@@ -1021,7 +1022,8 @@ AnalysisPtr analyzeFrame(const std::string& path, const Options& opt, bool keepF
     if (keepFullImage) a->full = full;
     full.release();
     cvtColor(work, work, COLOR_BGRA2GRAY);
-    detail::computeImageFeatures(SIFT::create(2500, 3, 0.02), work, a->features);
+    // Düşük eşik: düz duvar gibi az desenli yüzeylerde de nokta bulunur (zengin sahnede üst sınır belirler)
+    detail::computeImageFeatures(SIFT::create(2500, 3, 0.01), work, a->features);
     return a;
 }
 

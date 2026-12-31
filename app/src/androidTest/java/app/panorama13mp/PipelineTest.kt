@@ -9,9 +9,13 @@ import android.graphics.ImageDecoder
 import android.graphics.Paint
 import android.media.MediaCodecList
 import android.media.MediaFormat
+import android.net.Uri
+import android.util.Size
 import androidx.exifinterface.media.ExifInterface
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -21,6 +25,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 import java.util.Random
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -146,6 +151,40 @@ class PipelineTest {
         } finally {
             context.contentResolver.delete(jpeg.uri, null, null)
             context.contentResolver.delete(heic.uri, null, null)
+        }
+    }
+
+    /** Telefon kamerasının yazdığı gibi: pikseller yatay, yön dosyanın döndürme bilgisinde, tarih EXIF'te. */
+    @Test
+    fun heicFotograflarSiralanirVeTarihiyleBirlesir() {
+        val assets = InstrumentationRegistry.getInstrumentation().context.assets
+        val photos = listOf(3, 1, 2).map { n -> // seçim sırası çekim sırası değil
+            File(context.cacheDir, "heic_$n.heic").also { f ->
+                assets.open("heic_$n.heic").use { i -> f.outputStream().use { i.copyTo(it) } }
+            }
+        }
+        var imported: CaptureSession? = null
+        var panorama: Uri? = null
+        try {
+            val s = runBlocking { PhotoImport.run(context, photos.map(Uri::fromFile)) { _, _ -> } }
+            imported = s
+            assertEquals(listOf(Size(600, 800)), s.frames.map { Size(it.width, it.height) }.distinct())
+            assertEquals(
+                listOf("2026:05:01 10:00:00", "2026:05:01 10:00:03", "2026:05:01 10:00:06"),
+                s.frames.map { ExifInterface(it.file).getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL) },
+            )
+            val r = StitchPipeline(context, s).run()
+            panorama = r.uri
+            assertEquals(3, r.output.placedByImage.size)
+            context.contentResolver.openInputStream(r.uri)!!.use {
+                val e = ExifInterface(it)
+                assertEquals("2026:05:01 10:00:00", e.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL))
+                assertEquals("Deneme HEIC", e.getAttribute(ExifInterface.TAG_MODEL))
+            }
+        } finally {
+            photos.forEach { it.delete() }
+            imported?.delete()
+            panorama?.let { context.contentResolver.delete(it, null, null) }
         }
     }
 
