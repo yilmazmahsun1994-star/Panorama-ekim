@@ -12,6 +12,14 @@ Telefonların hazır panorama modu genellikle hareket sırasında küçük karel
 | Birleştirme ölçeği | Üreticiye bağlı | 1:1 (kare merkezinde 1 kaynak pikseli = 1 panorama pikseli) |
 | Birleştirme yeri | Telefonda | Telefonda; internet izni bile yok |
 
+## Kurulum
+
+Android 10 veya üstü ve 64 bit (arm64) işlemci gerekir.
+
+1. Telefonun tarayıcısında [sürüm sayfasını](https://github.com/yilmazmahsun1994-star/Panorama-ekim/releases/tag/panorama13mp-v1.0) açıp `Panorama13MP-1.0.apk` dosyasını indirin.
+2. İnen dosyaya dokunun. Android sorarsa tarayıcıya "bu kaynaktan yüklemeye izin ver" deyin.
+3. Uygulamayı açıp kamera iznini verin. Üstte **3072 × 4096** yazmalıdır.
+
 ## Ne kadar büyük panorama çıkar?
 
 Yaklaşık 26 mm eşdeğeri ana kamera için hesaplanan değerler:
@@ -119,7 +127,7 @@ Gerekenler: JDK 17 veya 21, Android SDK 36, NDK 28.2.13676358, CMake 3.22.1. İl
 ./gradlew :app:connectedAndroidTest # bağlı telefonda uçtan uca test
 ```
 
-`keystore.properties` yoksa APK, derlenen bilgisayarın hata ayıklama anahtarıyla imzalanır. Farklı anahtarla imzalanmış bir sürümün üstüne kurulmaz; önce eskisi kaldırılmalıdır.
+Android bir uygulamayı ancak aynı anahtarla imzalanmış sürümle günceller. Yayımlanan APK kalıcı bir anahtarla imzalıdır; anahtar depoda bulunmaz. Kendi derlemenizi yayımlanan sürümün üstüne kurmak için `panorama13mp.keystore` ve `keystore.properties` dosyalarını bu klasöre koyun (ikisi de `.gitignore` içindedir). `keystore.properties` yoksa APK, derleyen bilgisayarın hata ayıklama anahtarıyla imzalanır ve kurmadan önce eski sürümün kaldırılması gerekir.
 
 Motor Android'e bağımlı değildir, Linux'ta tek başına sınanabilir (OpenCV 4 ve EGL gerekir):
 
@@ -140,3 +148,7 @@ build/host/pano_test fuzz 500       # bozuk, desensiz ve ilgisiz karelerle dayan
 | `app/src/main/cpp/pano_engine.*` | Birleştirme akışı, bellek planı |
 | `app/src/main/cpp/warp.*`, `gpu_warper.*` | Silindire bükme: CPU ve GPU |
 | `tools/host-test` | Gerçek geometrisi bilinen sahnelerle ve bozuk karelerle motor testi |
+
+## Üçüncü taraf bileşenler
+
+OpenCV, AndroidX ve diğer açık kaynak bileşenlerin listesi ile lisans metinleri [THIRD_PARTY_LICENSES.txt](app/src/main/assets/THIRD_PARTY_LICENSES.txt) dosyasındadır; aynı dosya APK'nın içinde de bulunur.

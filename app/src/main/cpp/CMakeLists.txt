@@ -12,5 +12,8 @@ find_package(OpenCV REQUIRED COMPONENTS core imgproc imgcodecs features2d flann 
 add_library(panoengine SHARED jni_bridge.cpp pano_engine.cpp matcher.cpp bundle.cpp warp.cpp gpu_warper.cpp jpeg_writer.cpp perf.cpp)
 target_include_directories(panoengine PRIVATE ${OpenCV_INCLUDE_DIRS})
 target_compile_options(panoengine PRIVATE -Wall -Wextra -ffunction-sections -fdata-sections -fvisibility=hidden)
+# Hata iletilerindeki dosya yolları derleyen bilgisayarın klasörlerini APK'ya taşımasın
+target_compile_options(panoengine PRIVATE
+    "-ffile-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}/=" "-ffile-prefix-map=${OPENCV_ROOT}/=opencv/")
 target_link_libraries(panoengine PRIVATE ${OpenCV_LIBS} EGL GLESv3 android log dl)
 target_link_options(panoengine PRIVATE -Wl,--gc-sections -Wl,--exclude-libs,ALL)
