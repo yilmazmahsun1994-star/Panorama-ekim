@@ -5,6 +5,7 @@
 //       [--max-err px] [--min-psnr dB] [--expect-sensor kare-sayısı]
 //   pano_test stitch <çıktı.jpg> [seçenekler] <foto...>           gerçek fotoğrafları birleştir
 //   pano_test units                                               birim testleri (SIMD, GPU, JPEG)
+//   pano_test fuzz <adet> [--seed N] [--verbose]                  bozuk ve ilgisiz karelerle dayanıklılık
 // seçenekler: --threads N --budget MB --no-gpu --no-crop --no-pose --spill --reg MP --out dosya.jpg
 #include <fcntl.h>
 #include <sys/resource.h>
@@ -363,6 +364,84 @@ int stitchFiles(const Args& a) {
     return 0;
 }
 
+// Desensiz, gürültülü, tekrar eden ya da ilgisiz karelerle motor "olmuyor" diyebilir; ama çökmemeli, iç hata
+// vermemeli ve kare kaybetmemeli. Her deneme kendi tohumuyla yinelenebilir: fuzz 1 --seed <tohum> --verbose
+int fuzz(int count, int seed, bool verbose) {
+    Mat coarse(100, 460, CV_8UC3), fine(1000, 4600, CV_8UC3), world;
+    theRNG().state = 11;
+    randu(coarse, 0, 256);
+    randu(fine, 0, 256);
+    GaussianBlur(fine, fine, Size(), 1.5);
+    normalize(fine, fine, 0, 255, NORM_MINMAX);
+    resize(coarse, world, fine.size(), 0, 0, INTER_CUBIC);
+    addWeighted(world, 0.5, fine, 0.5, 0, world);
+
+    const std::string base = format("/tmp/pano_fuzz_%d_", int(::getpid()));
+    int merged = 0, refused = 0, bad = 0;
+    for (int t = 0; t < count; ++t) {
+        RNG rng(uint64(seed + t) * 7919 + 1);
+        const int n = rng.uniform(2, 7), poses = rng.uniform(0, 3), common = rng.uniform(-3, 7);
+        const Size s(rng.uniform(160, 420), rng.uniform(160, 420));
+        const double focal = rng.uniform(0.5, 1.6), step = s.width * rng.uniform(0.0, 1.2), longSide = std::max(s.width, s.height);
+        const bool focalKnown = rng.uniform(0, 3) > 0;
+        std::vector<pano::FrameInput> in(n);
+        for (int i = 0; i < n; ++i) {
+            Mat f = world(Rect(int(i * step) % (world.cols - s.width), 180 + rng.uniform(-30, 30), s.width, s.height)).clone();
+            const int cell = rng.uniform(6, 60);
+            switch (common >= 0 ? common : rng.uniform(0, 7)) {
+                case 1: f.setTo(Scalar::all(rng.uniform(0, 256))); break;               // düz renk
+                case 2: rng.fill(f, RNG::UNIFORM, 0, 256); break;                       // gürültü
+                case 3: f.convertTo(f, -1, rng.uniform(0.01, 0.1), 120); break;         // neredeyse düz
+                case 4:                                                                 // damalı
+                    for (int y = 0; y < f.rows; ++y)
+                        for (int x = 0; x < f.cols; ++x) f.at<Vec3b>(y, x) = Vec3b::all((x / cell + y / cell) % 2 ? 230 : 20);
+                    break;
+                case 5: f(Rect(0, 0, s.width, s.height * 9 / 10)).setTo(Scalar::all(90)); break; // yalnız altta ayrıntı
+                case 6:                                                                 // birkaç köşe
+                    f.setTo(Scalar::all(60));
+                    for (int k = 0; k < 4; ++k) rectangle(f, Rect(rng.uniform(0, s.width), rng.uniform(0, s.height), cell, cell), Scalar::all(200), -1);
+                    break;
+                default: break;                                                         // gerçekten örtüşen kare
+            }
+            in[i].path = base + std::to_string(i) + ".jpg";
+            imwrite(in[i].path, f);
+            in[i].focalPerLongSide = focalKnown ? focal : 0;
+            in[i].hasPose = poses > 0;
+            const double yaw = i * step / (focal * longSide), off = poses == 1 ? 0.1 : 1.5; // 2: sensör tümüyle yanlış
+            in[i].pose = cameraPose(yaw + rng.uniform(-off, off), rng.uniform(-off, off) / 2, rng.uniform(-off, off) / 2);
+        }
+        pano::Options o;
+        o.useGpu = false;
+        o.autoCrop = rng.uniform(0, 2) > 0;
+        o.maxOutputMegapix = 5;
+        o.memoryBudget = int64_t(rng.uniform(32, 512)) << 20;
+        o.spillPath = base + "spill";
+        std::string outcome;
+        const double t0 = pano::nowMs();
+        try {
+            const pano::Result r = pano::stitch(in, o, nullptr);
+            const bool whole = r.canvas && r.width > 1 && r.height > 1 && r.canvas->mat.cols == r.width &&
+                               int(r.placedByImage.size() + r.placedBySensor.size() + r.dropped.size()) == n;
+            ++(whole ? merged : bad);
+            outcome = whole ? format("birlesti %dx%d", r.width, r.height) : "SONUC TUTARSIZ";
+        } catch (const pano::PanoError& e) {
+            ++refused;
+            outcome = std::string("reddedildi: ") + e.what();
+        } catch (const std::exception& e) {
+            ++bad;
+            outcome = std::string("IC HATA: ") + e.what();
+        }
+        if (verbose || outcome[0] == 'I' || outcome[0] == 'S') {
+            printf("  tohum %d: %d kare %dx%d, %.0f ms, %s\n", seed + t, n, s.width, s.height, pano::nowMs() - t0, outcome.c_str());
+            std::fflush(stdout);
+        }
+        for (const auto& f : in) std::remove(f.path.c_str());
+    }
+    std::remove((base + "spill").c_str());
+    printf("zorlama  : %d deneme, %d birlesti, %d anlasilir hatayla reddedildi, %d ic hata\n", count, merged, refused, bad);
+    return bad;
+}
+
 int units() {
     int failed = 0;
     auto expect = [&](bool ok, const std::string& what) {
@@ -427,6 +506,7 @@ int units() {
         expect(p.size() == s && norm(p, q, NORM_INF) == 0, format("paralel JPEG = tek parca JPEG (%dx%d)", s.width, s.height));
     }
     std::remove("/tmp/pano_unit.jpg");
+    expect(fuzz(40, 1, false) == 0, "bozuk ve ilgisiz kareler motoru cokertmiyor");
     std::cout << (failed ? "SONUC: KALDI\n" : "SONUC: GECTI\n");
     return failed ? 1 : 0;
 }
@@ -435,7 +515,7 @@ int units() {
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::cerr << "kullanim: synth | check | stitch | units\n";
+        std::cerr << "kullanim: synth | check | stitch | units | fuzz\n";
         return 2;
     }
     Args a;
@@ -446,7 +526,7 @@ int main(int argc, char** argv) {
             continue;
         }
         const std::string k = s.substr(2);
-        const bool flag = k == "no-gpu" || k == "no-crop" || k == "no-pose" || k == "wall" || k == "facade";
+        const bool flag = k == "verbose" || k == "no-gpu" || k == "no-crop" || k == "no-pose" || k == "wall" || k == "facade";
         a.opt[k] = flag || i + 1 >= argc ? "1" : argv[++i];
     }
     const std::string cmd = argv[1];
@@ -455,6 +535,7 @@ int main(int argc, char** argv) {
         if (cmd == "check") return check(a);
         if (cmd == "stitch") return stitchFiles(a);
         if (cmd == "units") return units();
+        if (cmd == "fuzz") return fuzz(a.pos.empty() ? 200 : std::stoi(a.pos[0]), int(a.num("seed", 1)), a.has("verbose"));
     } catch (const std::exception& e) {
         std::cerr << "hata: " << e.what() << "\n";
         return 1;

@@ -215,8 +215,10 @@ PairMatch finish(const MatchFrame& a, const MatchFrame& b, const std::vector<DMa
     }
     std::vector<uchar> mask;
     const Mat h = findHomography(pa, pb, mask, RANSAC, kInlierPx);
-    if (h.empty()) return out;
-    out.confidence = matchConfidence(countNonZero(mask), m.size());
+    // OpenCV uyan noktaları ince ayardan sonra yeniden sayar: matris dolu olsa bile hiçbiri kalmayabilir
+    const int inliers = h.empty() || !checkRange(h) ? 0 : countNonZero(mask);
+    if (inliers < 4) return out;
+    out.confidence = matchConfidence(inliers, m.size());
     keepBest(pa, pb, h, a.half, mask);
     for (size_t k = 0; k < m.size(); ++k) {
         const Point2d &x = a.photo[m[k].queryIdx], &y = b.photo[m[k].trainIdx];

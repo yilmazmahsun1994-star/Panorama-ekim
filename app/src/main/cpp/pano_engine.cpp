@@ -239,7 +239,7 @@ public:
         timed(Stage::Analyze, [&] { analyze(); });
         timed(Stage::Match, [&] { match(); });
         timed(Stage::Align, [&] { align(); });
-        timed(Stage::Seams, [&] { layout(); seams(); });
+        timed(Stage::Seams, [&] { layout(); seams(); measureShift(); });
         timed(Stage::Compose, [&] { compose(); });
         return std::move(res_);
     }
@@ -539,8 +539,6 @@ private:
         std::sort(res_.placedByImage.begin(), res_.placedByImage.end());
         std::sort(res_.placedBySensor.begin(), res_.placedBySensor.end());
         res_.lens = frames_[groups_[0][0]].lens;
-        measureShift();
-        pairs_.clear();
         levelHorizon();
         for (auto& f : frames_) res_.rotations.push_back(f.R);
     }
@@ -574,12 +572,12 @@ private:
         return true;
     }
 
-    // Hizalama bittikten sonra eşleşen noktalar arasında kalan ortak kayma (çift başına ortanca). Kareler
-    // aynı noktadan dönerek çekilmediyse ya da yanlış bir çift kabul edildiyse büyür.
+    // Panoramada yan yana gelen karelerin eşleşen noktaları arasında kalan ortak kayma (çift başına ortanca).
+    // Kareler aynı noktadan dönerek çekilmediyse ya da yanlış bir çift kabul edildiyse büyür.
     void measureShift() {
         for (int i = 0; i < n_; ++i)
             for (int j = i + 1; j < n_; ++j) {
-                if (!linked(i, j) || !frames_[i].placed || !frames_[j].placed) continue;
+                if (!linked(i, j) || !adjacent_[i * n_ + j]) continue;
                 const Matx33d rel = frames_[j].R.t() * frames_[i].R;
                 auto ray = [&](int k, double x, double y) {
                     const Point2d p = undistort(x * longSide(k), y * longSide(k), frames_[k].lensK());
@@ -751,6 +749,17 @@ private:
             Mat m = umask[i].getMat(ACCESS_READ).clone();
             dilate(m, inst_[i].seam, Mat());
         }
+        // Genişletilen maskeler yalnızca kesim yolunda çakışır: orada uzunca yan yana gelen kareler komşudur
+        adjacent_.assign(size_t(n_) * n_, 0);
+        for (int i = 0; i < k; ++i)
+            for (int j = i + 1; j < k; ++j) {
+                const Rect o = inst_[i].low & inst_[j].low;
+                if (o.area() == 0) continue;
+                Mat both;
+                bitwise_and(inst_[i].seam(o - inst_[i].low.tl()), inst_[j].seam(o - inst_[j].low.tl()), both);
+                const int a = inst_[i].frame, b = inst_[j].frame;
+                if (countNonZero(both) > low_.height / 5) adjacent_[a * n_ + b] = adjacent_[b * n_ + a] = 1;
+            }
     }
 
     // Graf kesme çift çift çalışır ve yalnızca o iki karenin maskesini değiştirir. Ortak karesi olmayan
@@ -975,6 +984,7 @@ private:
     std::vector<std::vector<int>> groups_; // görüntüyle birbirine bağlı kareler, en büyüğü başta
     std::vector<int> order_;
     std::vector<Instance> inst_;
+    std::vector<char> adjacent_;   // [i * n_ + j]: panoramada yan yana gelen kareler
     Mat coverage_;
     bool allPose_ = false;
     double yawStart_ = 0, vMin_ = 0, scale_ = 0, ls_ = 0;
