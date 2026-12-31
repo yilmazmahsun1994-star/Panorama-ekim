@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Silindirik panorama çerçevesi ve içinde dağ silueti -->
+    <path
+        android:pathData="M26,38 Q54,46 82,38 L82,70 Q54,62 26,70 Z"
+        android:strokeWidth="4"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,65 L44,50 L53,59 L61,52 L78,65 Q54,59 30,65 Z" />
+</vector>

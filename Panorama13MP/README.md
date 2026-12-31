@@ -121,7 +121,7 @@ Dayanıklılık: düz renk, gürültü, damalı desen, ilgisiz kareler ve yanlı
 
 ## Derleme
 
-Gerekenler: JDK 17 veya 21, Android SDK 36, NDK 28.2.13676358, CMake 3.22.1. İlk derleme OpenCV 4.13.0'ı indirir (~318 MB) ve SHA-256 ile doğrular.
+Komutlar `Panorama13MP` klasöründe çalıştırılır. Gerekenler: JDK 17 veya 21, Android SDK 36, NDK 28.2.13676358, CMake 3.22.1. İlk derleme OpenCV 4.13.0'ı indirir (~318 MB) ve SHA-256 ile doğrular.
 
 ```bash
 ./gradlew :app:assembleRelease      # app/build/outputs/apk/release/app-release.apk

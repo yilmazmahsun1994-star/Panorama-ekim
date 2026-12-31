@@ -1,0 +1,10 @@
+# Her uygulamanın kendi .gitignore dosyası da vardır
+.idea/
+.gradle/
+.kotlin/
+local.properties
+keystore.properties
+*.keystore
+*.jks
+*.iml
+.DS_Store
