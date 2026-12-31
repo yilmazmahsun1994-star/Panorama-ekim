@@ -16,9 +16,11 @@ Telefonların hazır panorama modu genellikle hareket sırasında küçük karel
 
 Android 10 veya üstü ve 64 bit (arm64) işlemci gerekir.
 
-1. Telefonun tarayıcısında [sürüm sayfasını](https://github.com/yilmazmahsun1994-star/Panorama-ekim/releases/tag/panorama13mp-v1.0) açıp `Panorama13MP-1.0.apk` dosyasını indirin.
+1. Telefonun tarayıcısında **[Panorama13MP-1.0.apk](release/Panorama13MP-1.0.apk?raw=true)** bağlantısına dokunup dosyayı indirin (13 MB).
 2. İnen dosyaya dokunun. Android sorarsa tarayıcıya "bu kaynaktan yüklemeye izin ver" deyin.
 3. Uygulamayı açıp kamera iznini verin. Üstte **3072 × 4096** yazmalıdır.
+
+Başka anahtarla imzalanmış bir derleme yüklüyse önce onu kaldırın. APK'nın SHA-256 özeti: `38568905cf6cf2ad84b4eab526e9f9decaead777bfdfe79a7241705d6203ae90`
 
 ## Ne kadar büyük panorama çıkar?
 
@@ -148,6 +150,7 @@ build/host/pano_test fuzz 500       # bozuk, desensiz ve ilgisiz karelerle dayan
 | `app/src/main/cpp/pano_engine.*` | Birleştirme akışı, bellek planı |
 | `app/src/main/cpp/warp.*`, `gpu_warper.*` | Silindire bükme: CPU ve GPU |
 | `tools/host-test` | Gerçek geometrisi bilinen sahnelerle ve bozuk karelerle motor testi |
+| `release` | Kuruluma hazır, imzalı APK |
 
 ## Üçüncü taraf bileşenler
 
