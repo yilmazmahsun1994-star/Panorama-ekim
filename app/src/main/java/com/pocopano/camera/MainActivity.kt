@@ -10,14 +10,9 @@ import android.util.Log
 import android.util.Size
 import android.view.TextureView
 import android.view.View
-import android.widget.CheckBox
-import android.widget.LinearLayout
-import android.widget.SeekBar
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -42,6 +37,8 @@ class MainActivity : AppCompatActivity(), Camera2Controller.Listener {
         const val TAG = "MainActivity"
         const val MIN_CAPTURE_INTERVAL_MS = 650L
         const val MAX_FRAMES = 20
+        const val MAX_TILT_DEG = 10f
+
         /** Otomatik çekim adımı, yatay görüş açısının bu oranıdır (kalanı örtüşme). */
         const val STEP_FRACTION = 0.55f
     }
@@ -65,10 +62,6 @@ class MainActivity : AppCompatActivity(), Camera2Controller.Listener {
     private var frameSize: Size? = null
     private var focalNormalized = CylinderGeometry.DEFAULT_FOCAL_NORMALIZED
     private var stepAngleDeg = 27f
-    private var maxTiltDeg = 10f
-    private var autoCaptureEnabled = true
-    private var guideCircleEnabled = true
-    private var tiltGuidesEnabled = true
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -115,7 +108,6 @@ class MainActivity : AppCompatActivity(), Camera2Controller.Listener {
                 "Çıktı Formatı: JPEG (98%)"
             }
         }
-        binding.tvSettings.setOnClickListener { showSettings() }
         binding.btnCapture.setOnClickListener {
             when (state) {
                 State.IDLE -> startPanorama()
@@ -195,26 +187,14 @@ class MainActivity : AppCompatActivity(), Camera2Controller.Listener {
     // --- Çekim akışı ---
 
     private fun onPose(pose: CameraPose) {
-        binding.tiltGuides.updatePose(pose.pitchDeg, pose.rollDeg)
-        binding.tvCenterGuide.visibility =
-            if (guideCircleEnabled) View.VISIBLE else View.GONE
-
-        val tiltText = when {
-            abs(pose.pitchDeg) > maxTiltDeg || abs(pose.rollDeg) > maxTiltDeg ->
-                "DÜZELT\n${abs(pose.pitchDeg).roundToInt()}° eğim"
-            state == State.RECORDING -> "Tara\n${abs(pose.yawDeg).roundToInt()}°"
-            else -> "Hazır"
-        }
-        binding.tvCenterGuide.text = tiltText
-
         if (state != State.RECORDING) return
         val outside = sensorTracker.coverage.outsideDeg()
-        val tilted = abs(pose.pitchDeg) > maxTiltDeg || abs(pose.rollDeg) > maxTiltDeg
+        val tilted = abs(pose.pitchDeg) > MAX_TILT_DEG || abs(pose.rollDeg) > MAX_TILT_DEG
         val guide = when {
             sensorTracker.coverage.sweepDeg() + stepAngleDeg > 360f -> "Tam tur tamamlandı. Birleştir'e dokunun."
             capturedFrames.size + pendingCaptures >= MAX_FRAMES -> "En fazla kareye ulaşıldı. Birleştir'e dokunun."
             else -> {
-                if (autoCaptureEnabled && abs(outside) >= stepAngleDeg &&
+                if (abs(outside) >= stepAngleDeg &&
                     SystemClock.elapsedRealtime() - lastCaptureMs > MIN_CAPTURE_INTERVAL_MS
                 ) {
                     captureFrame()
@@ -318,101 +298,13 @@ class MainActivity : AppCompatActivity(), Camera2Controller.Listener {
                 MediaSaver.savePanorama(applicationContext, panorama, preferHeic)
             }
             val mp = w.toLong() * h / 1_000_000.0
-            return "Kaydedildi! $w×$h px (${"%.1f".format(mp)} MP) [$format] → DCIM/Panorama14"
+            return "Kaydedildi! $w×$h px (${"%.1f".format(mp)} MP) [$format] → DCIM/ProPano"
         } finally {
             panorama.recycle()
         }
     }
 
     // --- Arayüz ---
-
-    private fun showSettings() {
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 8)
-        }
-
-        val autoCapture = CheckBox(this).apply {
-            text = "Otomatik kare çekimi"
-            isChecked = autoCaptureEnabled
-        }
-        val liveGuides = CheckBox(this).apply {
-            text = "Anlık eğim çizgilerini göster"
-            isChecked = tiltGuidesEnabled
-        }
-        val centerGuide = CheckBox(this).apply {
-            text = "Merkez turuncu yönlendirme dairesi"
-            isChecked = guideCircleEnabled
-        }
-        val heic = CheckBox(this).apply {
-            text = "HEIC yüksek kalite çıktısı"
-            isChecked = preferHeic
-        }
-
-        val tiltTitle = TextView(this).apply {
-            text = "Düz tutma toleransı: ${maxTiltDeg.roundToInt()}°"
-            setPadding(0, 24, 0, 8)
-        }
-        val tiltSeek = SeekBar(this).apply {
-            max = 15
-            progress = maxTiltDeg.roundToInt().coerceIn(5, 15) - 5
-        }
-        tiltSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                tiltTitle.text = "Düz tutma toleransı: ${progress + 5}°"
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
-        })
-
-        val stepTitle = TextView(this).apply {
-            text = "Otomatik kare adımı: ${stepAngleDeg.roundToInt()}°"
-            setPadding(0, 24, 0, 8)
-        }
-        val stepSeek = SeekBar(this).apply {
-            max = 20
-            progress = stepAngleDeg.roundToInt().coerceIn(10, 30) - 10
-        }
-        stepSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                stepTitle.text = "Otomatik kare adımı: ${progress + 10}°"
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
-        })
-
-        container.addView(autoCapture)
-        container.addView(liveGuides)
-        container.addView(centerGuide)
-        container.addView(heic)
-        container.addView(tiltTitle)
-        container.addView(tiltSeek)
-        container.addView(stepTitle)
-        container.addView(stepSeek)
-
-        AlertDialog.Builder(this)
-            .setTitle("Panorama14 Ayarlar")
-            .setView(container)
-            .setNegativeButton("İptal", null)
-            .setPositiveButton("Uygula") { _, _ ->
-                autoCaptureEnabled = autoCapture.isChecked
-                tiltGuidesEnabled = liveGuides.isChecked
-                guideCircleEnabled = centerGuide.isChecked
-                preferHeic = heic.isChecked
-                maxTiltDeg = (tiltSeek.progress + 5).toFloat()
-                stepAngleDeg = (stepSeek.progress + 10).toFloat()
-                binding.tiltGuides.setGuidesVisible(tiltGuidesEnabled)
-                binding.tvFormatToggle.text = if (preferHeic) {
-                    "Çıktı Formatı: HEIC (Yüksek Kalite)"
-                } else {
-                    "Çıktı Formatı: JPEG (98%)"
-                }
-                binding.tvCenterGuide.visibility =
-                    if (guideCircleEnabled) View.VISIBLE else View.GONE
-                toast("Ayarlar uygulandı.")
-            }
-            .show()
-    }
 
     private fun showProgress(percent: Int, message: String) {
         binding.stitchProgress.progress = percent

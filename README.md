@@ -1,9 +1,9 @@
-# Panorama14 — Yüksek Çözünürlüklü Panorama
+# ProPano 13MP (Poco X7 Pro için Yüksek Çözünürlüklü Panorama)
 
 **Hedef Donanım:** Poco X7 Pro (MediaTek Dimensity 8400, 12 GB RAM, Mali-G720 MC7) • Android 10+
 
 ## İndirme
-[Panorama14-v1.0.apk](release/Panorama14-v1.0.apk) (debug anahtarıyla imzalı; başka bir derleme yüklüyse önce kaldırın)
+[ProPano-v1.1.0.apk](release/ProPano-v1.1.0.apk) (debug anahtarıyla imzalı; başka bir derleme yüklüyse önce kaldırın)
 
 ## Özellikler
 - **13 MP kareler:** Camera2 ile her kare, 3072×4096'ya en yakın 4:3 sensör çözünürlüğünde JPEG (%98) olarak yakalanır.
@@ -12,7 +12,7 @@
 - **Hizalama:** Jiroskop tahmini, 1/8 ölçekten tam çözünürlüğe inen normalize korelasyonla 1 piksel adımına inceltilir. Dokusuz sahnede jiroskop tahmini kullanılır.
 - **GPU:** OpenGL ES 3 ile silindirik projeksiyon. GPU hata verirse aynı işlem CPU'da yapılır.
 - **CPU/RAM:** Hizalama ve harmanlama tüm çekirdeklere bölünür. Sonuç 16 satırlık bantlar halinde hesaplanır; Java heap kullanımı panorama genişliğiyle patlamaz.
-- **Çıktı:** `DCIM/Panorama14` klasörüne HEIC veya JPEG (%98). 16.384 pikselden geniş panoramalar ya da HEIC kodlayıcının reddettiği boyutlar otomatik olarak JPEG kaydedilir.
+- **Çıktı:** `DCIM/ProPano` klasörüne HEIC veya JPEG (%98). 16.384 pikselden geniş panoramalar ya da HEIC kodlayıcının reddettiği boyutlar otomatik olarak JPEG kaydedilir.
 
 ## Kullanım
 1. Telefonu dik tutun ve **PANORAMA BAŞLAT**'a dokunun.
@@ -37,7 +37,7 @@ Yakın nesnelerde (yaklaşık 1–2 m) paralaks nedeniyle birleşim izi kalabili
 
 **Komut satırı:** `./gradlew assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`
 
-**GitHub Actions:** Her push'ta testler çalışır ve APK derlenir. **Actions** sekmesinde son çalışmayı açıp `Panorama14-debug-apk` dosyasını indirin. Her CI derlemesi farklı bir debug anahtarıyla imzalandığı için, yeni sürümü kurmadan önce eskisini kaldırmanız gerekir.
+**GitHub Actions:** Her push'ta testler çalışır ve APK derlenir. **Actions** sekmesinde son çalışmayı açıp `PocoX7ProPano-debug-apk` dosyasını indirin. Her CI derlemesi farklı bir debug anahtarıyla imzalandığı için, yeni sürümü kurmadan önce eskisini kaldırmanız gerekir.
 
 ## Testler
 - `./gradlew testDebugUnitTest`: hizalama, harmanlama ve sensör matematiği (cihaz gerekmez).

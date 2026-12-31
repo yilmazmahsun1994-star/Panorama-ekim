@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Panorama14"
+rootProject.name = "PocoX7ProPano"
 include(":app")

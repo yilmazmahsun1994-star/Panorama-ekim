@@ -50,7 +50,7 @@ class CaptureFlowTest {
         val ids = HashSet<Long>()
         instrumentation.targetContext.contentResolver.query(
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Images.Media._ID),
-            "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?", arrayOf("DCIM/Panorama14%"), null
+            "${MediaStore.Images.Media.RELATIVE_PATH} LIKE ?", arrayOf("DCIM/ProPano%"), null
         )!!.use { while (it.moveToNext()) ids += it.getLong(0) }
         return ids
     }
