@@ -497,15 +497,16 @@ int units() {
         std::cout << "  atlandi  GPU yok: " << gpu.note() << "\n";
     }
 
+    const std::string jpeg = format("/tmp/pano_unit_%d.jpg", int(::getpid()));
     for (Size s : {Size(3001, 1777), Size(640, 100), Size(2048, 2048)}) {
         Mat img = bgr(Rect(Point(), s)).clone();
-        saveJpeg(img, "/tmp/pano_unit.jpg", 95);
+        saveJpeg(img, jpeg, 95);
         std::vector<uchar> buf;
         imencode(".jpg", img, buf, {IMWRITE_JPEG_QUALITY, 95});
-        const Mat p = imread("/tmp/pano_unit.jpg"), q = imdecode(buf, IMREAD_COLOR);
+        const Mat p = imread(jpeg), q = imdecode(buf, IMREAD_COLOR);
         expect(p.size() == s && norm(p, q, NORM_INF) == 0, format("paralel JPEG = tek parca JPEG (%dx%d)", s.width, s.height));
     }
-    std::remove("/tmp/pano_unit.jpg");
+    std::remove(jpeg.c_str());
     expect(fuzz(40, 1, false) == 0, "bozuk ve ilgisiz kareler motoru cokertmiyor");
     std::cout << (failed ? "SONUC: KALDI\n" : "SONUC: GECTI\n");
     return failed ? 1 : 0;

@@ -24,14 +24,16 @@ import androidx.camera.lifecycle.awaitInstance
 import androidx.camera.view.PreviewView
 import androidx.concurrent.futures.await
 import androidx.core.content.ContextCompat
-import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+
+/** Kamera sürücüsü kareyi hiç teslim etmedi; kamera yeniden başlatılmalıdır. */
+class CameraStalledException : Exception()
 
 /** Her kareyi tam 13 MP (4096x3072) çeken kamera. */
 @OptIn(ExperimentalCamera2Interop::class)
@@ -47,7 +49,13 @@ class CameraController(private val activity: ComponentActivity, private val prev
     var info: Info? = null
         private set
 
+    /** Netlik, pozlama ve beyaz dengesi kilitli mi? Kamera yeniden başlayınca kilit de kalkar. */
+    var locked = false
+        private set
+
     suspend fun start(): Info {
+        info = null
+        locked = false
         val provider = ProcessCameraProvider.awaitInstance(activity)
         val aspect = AspectRatioStrategy(AspectRatio.RATIO_4_3, AspectRatioStrategy.FALLBACK_RULE_AUTO)
         val preview = Preview.Builder()
@@ -80,6 +88,8 @@ class CameraController(private val activity: ComponentActivity, private val prev
     /** Netlik, pozlama ve beyaz dengesini kilitler; kareler arasında ton farkı oluşmaz. */
     suspend fun lockExposureAndFocus() {
         val cam = camera ?: return
+        // Kamera açılmadan kilitlenirse henüz ölçülmemiş pozlama bütün panoramaya taşınır
+        withTimeoutOrNull(5000) { while (previewView.previewStreamState.value != PreviewView.StreamState.STREAMING) delay(30) }
         val point = previewView.meteringPointFactory.createPoint(previewView.width / 2f, previewView.height / 2f)
         val action = FocusMeteringAction.Builder(
             point,
@@ -87,9 +97,11 @@ class CameraController(private val activity: ComponentActivity, private val prev
         ).disableAutoCancel().build()
         withTimeoutOrNull(2500) { runCatching { cam.cameraControl.startFocusAndMetering(action).await() } }
         setLocks(true)
+        locked = true
     }
 
     suspend fun unlock() {
+        locked = false
         setLocks(false)
         runCatching { camera?.cameraControl?.cancelFocusAndMetering()?.await() }
     }
@@ -105,23 +117,40 @@ class CameraController(private val activity: ComponentActivity, private val prev
         }
     }
 
-    /** [onExposure] pozlama başladığı anda çağrılır: karenin yönü o an okunur. */
+    /**
+     * [onExposure] pozlama başladığı anda çağrılır: karenin yönü o an okunur.
+     * CameraX takılan bir sürücüyü süresiz bekler; burada [CameraStalledException] ile çıkılır.
+     */
     suspend fun capture(file: File, onExposure: () -> Unit) {
         val capture = checkNotNull(imageCapture)
-        suspendCancellableCoroutine { cont ->
-            capture.takePicture(
-                ImageCapture.OutputFileOptions.Builder(file).build(),
-                ContextCompat.getMainExecutor(activity),
-                object : ImageCapture.OnImageSavedCallback {
-                    override fun onCaptureStarted() = onExposure()
-                    override fun onImageSaved(result: ImageCapture.OutputFileResults) {
-                        if (cont.isActive) cont.resume(Unit)
-                    }
-                    override fun onError(e: ImageCaptureException) {
-                        if (cont.isActive) cont.resumeWithException(e)
-                    }
-                },
-            )
+        val exposed = CompletableDeferred<Unit>()
+        val saved = CompletableDeferred<Unit>()
+        var waiting = true
+        capture.takePicture(
+            ImageCapture.OutputFileOptions.Builder(file).build(),
+            ContextCompat.getMainExecutor(activity),
+            object : ImageCapture.OnImageSavedCallback {
+                override fun onCaptureStarted() {
+                    if (waiting) onExposure()
+                    exposed.complete(Unit)
+                }
+                override fun onImageSaved(result: ImageCapture.OutputFileResults) {
+                    exposed.complete(Unit)
+                    saved.complete(Unit)
+                }
+                override fun onError(e: ImageCaptureException) {
+                    exposed.completeExceptionally(e)
+                    saved.completeExceptionally(e)
+                }
+            },
+        )
+        try {
+            // Süre her aşamada baştan başlar: yavaş ama ilerleyen çekim yarıda kesilmez
+            for (stage in listOf(exposed, saved)) {
+                withTimeoutOrNull(STALL_MS) { stage.await() } ?: throw CameraStalledException()
+            }
+        } finally {
+            waiting = false
         }
     }
 
@@ -143,6 +172,7 @@ class CameraController(private val activity: ComponentActivity, private val prev
     companion object {
         val TARGET = Size(4096, 3072)
         const val DEFAULT_FOCAL = 0.76f // ~26 mm eşdeğeri
+        private const val STALL_MS = 15_000L // bir aşama telefonda normalde 1-2 sn sürer
 
         /** Tam 4096x3072 varsa o; yoksa 4:3 boyutlar içinde ona en yakını (ama 17 MP'yi aşmayan). */
         fun rank(sizes: List<Size>): List<Size> {

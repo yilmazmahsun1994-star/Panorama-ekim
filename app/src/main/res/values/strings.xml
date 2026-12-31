@@ -25,6 +25,7 @@
     <string name="permission_text">Panorama çekebilmek için kamera izni gerekiyor.</string>
     <string name="permission_button">İzin ver</string>
     <string name="camera_failed">Kamera açılamadı: %1$s</string>
+    <string name="camera_stalled">Kamera yanıt vermedi, yeniden başlatılıyor</string>
     <string name="capture_failed">Kare çekilemedi, yeniden deneyin</string>
     <string name="wrong_size">Kare %1$d × %2$d geldi ve reddedildi, yeniden deneyin</string>
     <string name="low_storage">Boş alan az (%1$d MB). Birleştirme için en az 700 MB gerekir.</string>

@@ -54,6 +54,7 @@ class MainActivity : AppCompatActivity() {
     private var pendingDialog: AlertDialog? = null
     private var steadySince = 0L
     private var lastHint = 0
+    private var cameraFailed = false
 
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { startCamera() }
     private val picker = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_IMPORT)) { uris ->
@@ -95,6 +96,7 @@ class MainActivity : AppCompatActivity() {
         }
         tracker.start()
         resetCapture()
+        if (cameraFailed) startCamera()
         // Aktarma sürerken bakılmaz: henüz tamamlanmamış oturum kalıntı sanılıp silinirdi
         if (!importing && pendingDialog?.isShowing != true) CaptureSession.pending(this)?.let(::offerPending)
     }
@@ -130,6 +132,7 @@ class MainActivity : AppCompatActivity() {
     private fun startCamera() {
         ui.permissionBox.isVisible = !hasCamera()
         if (!hasCamera()) return
+        cameraFailed = false
         lifecycleScope.launch {
             try {
                 val info = camera.start()
@@ -141,8 +144,26 @@ class MainActivity : AppCompatActivity() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                ui.hint.text = getString(R.string.camera_failed, e.message)
+                onCameraFailed(e)
             }
+        }
+    }
+
+    /** Ekrana geri dönüldüğünde yeniden denenir. */
+    private fun onCameraFailed(e: Exception) {
+        cameraFailed = true
+        lastHint = 0
+        ui.hint.text = getString(R.string.camera_failed, e.message)
+    }
+
+    /** Takılan kamerayı yeniden başlatır; çekilmiş kareler ve çekim planı korunur. */
+    private suspend fun restartCamera() {
+        try {
+            camera.start()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            onCameraFailed(e)
         }
     }
 
@@ -194,7 +215,7 @@ class MainActivity : AppCompatActivity() {
         val pose = tracker.pose ?: return
         ui.overlay.pose = pose
         val g = guide
-        if (g != null && g.started && !capturing) {
+        if (g != null && g.started && !capturing && camera.info != null) {
             val target = g.nearestTarget(pose)
             if (target != null) {
                 val error = g.angleTo(pose, target)
@@ -243,10 +264,8 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 val s = session ?: CaptureSession.create(this@MainActivity).also { session = it }
-                if (s.frames.isEmpty()) {
-                    warnIfStorageLow()
-                    camera.lockExposureAndFocus()
-                }
+                if (s.frames.isEmpty()) warnIfStorageLow()
+                if (!camera.locked) camera.lockExposureAndFocus()
                 val file = s.nextFile()
                 var pose: Pose? = null
                 camera.capture(file) {
@@ -271,6 +290,9 @@ class MainActivity : AppCompatActivity() {
                 if (g == null) showGhost(file)
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: CameraStalledException) {
+                toast(getString(R.string.camera_stalled))
+                restartCamera()
             } catch (e: Exception) {
                 toast(getString(R.string.capture_failed))
             } finally {
