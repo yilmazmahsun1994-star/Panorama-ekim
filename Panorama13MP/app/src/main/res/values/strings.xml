@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Panorama 13MP</string>
+
+    <!-- Çekim -->
+    <string name="chip_exact">%1$d × %2$d · %3$s MP</string>
+    <string name="chip_other">%1$d × %2$d · %3$s MP (bu telefonda 3072 × 4096 yok)</string>
+    <string name="chip_starting">Kamera açılıyor…</string>
+    <string name="hint_start">Telefonu dik tutun ve ilk kareyi çekin</string>
+    <string name="hint_start_manual">Jiroskop yok: elle çekim. İlk kareyi çekin, sonra sağa dönün</string>
+    <string name="hint_manual_next">Soluk görüntüyle çakışana kadar sağa dönün, sonra çekin</string>
+    <string name="hint_locking">Netlik ve pozlama kilitleniyor, sabit tutun</string>
+    <string name="hint_turn">Sarı noktayı halkanın içine getirin</string>
+    <string name="hint_far">Oku izleyerek dönün</string>
+    <string name="hint_steady">Sabit tutun</string>
+    <string name="hint_level">Telefonu düz tutun</string>
+    <string name="hint_capturing">Çekiliyor, kıpırdatmayın</string>
+    <string name="hint_too_far">Önce sarı noktaya yaklaşın</string>
+    <string name="merge">Birleştir (%1$d)</string>
+    <string name="frame_count">%1$d / %2$d kare</string>
+    <string name="cd_shutter">Kare çek</string>
+    <string name="cd_undo">Son kareyi sil</string>
+    <string name="cd_gallery">Galeriden fotoğraf seç</string>
+    <string name="cd_settings">Ayarlar</string>
+    <string name="permission_text">Panorama çekebilmek için kamera izni gerekiyor.</string>
+    <string name="permission_button">İzin ver</string>
+    <string name="camera_failed">Kamera açılamadı: %1$s</string>
+    <string name="camera_stalled">Kamera yanıt vermedi, yeniden başlatılıyor</string>
+    <string name="capture_failed">Kare çekilemedi, yeniden deneyin</string>
+    <string name="wrong_size">Kare %1$d × %2$d geldi ve reddedildi, yeniden deneyin</string>
+    <string name="low_storage">Boş alan az (%1$d MB). Birleştirme için en az 700 MB gerekir.</string>
+    <string name="importing">Fotoğraflar tam boyda okunuyor: %1$d / %2$d</string>
+    <string name="import_failed">Fotoğraflar okunamadı: %1$s</string>
+    <string name="import_need_two">En az 2 fotoğraf seçin</string>
+    <string name="pending_title">Yarım kalan panorama</string>
+    <string name="pending_text">%1$d kare birleştirilmeyi bekliyor.</string>
+    <string name="pending_merge">Birleştir</string>
+    <string name="pending_delete">Sil</string>
+
+    <!-- Ayarlar -->
+    <string name="settings_title">Ayarlar</string>
+    <string name="settings_overlap">Karelerin örtüşmesi</string>
+    <string name="settings_overlap_note">Yüksek örtüşme yakın nesnelerde daha iyi birleşir, ama daha çok kare ister.</string>
+    <string name="overlap_25">%25</string>
+    <string name="overlap_35">%35</string>
+    <string name="overlap_50">%50</string>
+    <string name="settings_format">Panorama biçimi</string>
+    <string name="format_jpeg">JPEG</string>
+    <string name="format_heic">HEIC</string>
+    <string name="settings_crop">Siyah kenarları kırp</string>
+    <string name="settings_frames">13 MP kareleri de galeriye kaydet</string>
+    <string name="settings_turbo">Turbo: tüm çekirdekler, GPU ve geniş RAM</string>
+
+    <!-- Birleştirme -->
+    <string-array name="stages">
+        <item>Kareler inceleniyor</item>
+        <item>Ortak noktalar bulunuyor</item>
+        <item>Kareler hizalanıyor</item>
+        <item>En iyi ek yerleri aranıyor</item>
+        <item>Tam çözünürlükte birleştiriliyor</item>
+        <item>Kaydediliyor</item>
+    </string-array>
+    <string name="progress_frames">%1$d kare</string>
+    <string name="percent">%%%1$d</string>
+    <string name="cancel">İptal</string>
+    <string name="retry">Yeniden dene</string>
+    <string name="back">Geri</string>
+    <string name="error_overlap">Kareler birbiriyle örtüşmüyor. Aralarında en az %25 ortak alan olmalı.</string>
+    <string name="error_align">Kareler hizalanamadı. Aynı noktadan dönerek çekilmiş olmaları gerekir.</string>
+    <string name="error_storage">Depolama alanı yetmedi. Biraz yer açıp yeniden deneyin.</string>
+    <string name="error_memory">Bellek yetmedi. Açık uygulamaları kapatıp yeniden deneyin.</string>
+    <string name="error_read">Kareler okunamadı.</string>
+    <string name="error_other">Birleştirme tamamlanamadı: %1$s</string>
+    <string name="share">Paylaş</string>
+    <string name="open_gallery">Galeride aç</string>
+    <string name="details">Ayrıntılar</string>
+    <string name="new_panorama">Yeni panorama</string>
+    <string name="no_viewer">Bu dosyayı açacak bir uygulama bulunamadı</string>
+
+    <!-- Ayrıntılar -->
+    <string name="row_size">Panorama</string>
+    <string name="row_sources">Kaynak kareler</string>
+    <string name="row_scale">Ölçek</string>
+    <string name="row_span">Kapsama</string>
+    <string name="row_file">Dosya</string>
+    <string name="row_alignment">Hizalama</string>
+    <string name="row_shift">Ek yerinde kalan kayma</string>
+    <string name="row_lens">Mercek düzeltmesi</string>
+    <string name="row_time">Toplam süre</string>
+    <string name="row_steps">Adımlar</string>
+    <string name="row_gpu">GPU</string>
+    <string name="row_cpu">CPU</string>
+    <string name="row_ram">RAM bütçesi</string>
+    <string name="value_size">%1$s × %2$s px (%3$s MP)</string>
+    <string name="value_sources">%1$d × (%2$d × %3$d)</string>
+    <string name="value_sources_mixed">%1$d kare, farklı boyutlarda</string>
+    <string name="value_scale_full">1:1, küçültme yok</string>
+    <string name="value_scale_reduced">Kaynağın %%%1$s kadarı</string>
+    <string name="value_span">%1$d°</string>
+    <string name="value_span_full">360°, uçlar birleşiyor</string>
+    <string name="value_alignment">%1$d kare görüntüyle, %2$d kare sensörle</string>
+    <string name="value_alignment_dropped">%1$d kare görüntüyle, %2$d kare sensörle; %3$d kare eşleşmedi</string>
+    <string name="value_shift">En çok %1$s px</string>
+    <string name="value_shift_large">En çok %1$s px. Yakın nesnelerde çift kenar olabilir: çekerken telefonu kaydırmadan, kendi ekseninde döndürün</string>
+    <string name="value_lens">Köşede %%%1$s</string>
+    <string name="value_file">%1$s MB %2$s</string>
+    <string name="value_file_fallback">%1$s MB JPEG (HEIC kodlayıcı bu boyutu yazamadı)</string>
+    <string name="value_seconds">%1$s sn</string>
+    <string name="value_steps">inceleme %1$s · eşleştirme %2$s · hizalama %3$s · ek yeri %4$s · birleştirme %5$s · kayıt %6$s sn</string>
+    <string name="value_gpu">%1$s: %2$s MP büküldü (%3$s MP/sn)</string>
+    <string name="value_gpu_off">Kullanılmadı: %1$s</string>
+    <string name="value_gpu_disabled">Turbo kapalı</string>
+    <string name="value_cpu">%1$d çekirdek, %2$s MP büküldü</string>
+    <string name="value_ram">%1$s GB</string>
+
+    <!-- Bildirim -->
+    <string name="channel_name">Panorama birleştirme</string>
+    <string name="notif_working">Panorama birleştiriliyor</string>
+    <string name="notif_done">Panorama hazır</string>
+    <string name="notif_failed">Panorama tamamlanamadı</string>
+</resources>
