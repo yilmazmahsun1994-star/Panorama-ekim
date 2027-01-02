@@ -187,8 +187,19 @@ class MainActivity : AppCompatActivity(), Camera2Controller.Listener {
     // --- Çekim akışı ---
 
     private fun onPose(pose: CameraPose) {
-        if (state != State.RECORDING) return
+        binding.panoramaGuide.setAttitude(pose.rollDeg, pose.pitchDeg)
+        if (state != State.RECORDING) {
+            binding.panoramaGuide.setTarget(null, stepAngleDeg)
+            return
+        }
         val outside = sensorTracker.coverage.outsideDeg()
+        binding.panoramaGuide.setTarget(
+            sensorTracker.coverage.nextTargetOffsetDeg(
+                stepAngleDeg,
+                sensorTracker.coverage.directionOfTravel
+            ),
+            stepAngleDeg
+        )
         val tilted = abs(pose.pitchDeg) > MAX_TILT_DEG || abs(pose.rollDeg) > MAX_TILT_DEG
         val guide = when {
             sensorTracker.coverage.sweepDeg() + stepAngleDeg > 360f -> "Tam tur tamamlandı. Birleştir'e dokunun."
@@ -249,6 +260,7 @@ class MainActivity : AppCompatActivity(), Camera2Controller.Listener {
 
     private fun stopRecording() {
         state = State.IDLE
+        binding.panoramaGuide.setTarget(null, stepAngleDeg)
         camera.setLocked(false)
         updateUi()
     }

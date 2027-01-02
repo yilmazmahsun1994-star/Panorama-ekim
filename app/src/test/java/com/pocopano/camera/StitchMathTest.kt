@@ -238,6 +238,35 @@ class SensorMathTest {
         assertEquals(-30f, c.outsideDeg(), 0.01f)
         assertEquals(28f, c.sweepDeg(), 0.01f)
     }
+
+    @Test
+    fun `hedef kare acisi kameraya yaklastikca kalan aci azalir`() {
+        val c = PanCoverage()
+        c.markCaptured(c.update(170f))
+        assertEquals(27f, c.nextTargetOffsetDeg(27f, 1f), 0.01f)
+        c.update(-175f)
+        assertEquals(12f, c.nextTargetOffsetDeg(27f, 1f), 0.01f)
+        assertEquals(-27f, c.nextTargetOffsetDeg(27f, -1f), 0.01f)
+    }
+
+    @Test
+    fun `sonraki hedef cekilmis kenardan hesaplanir`() {
+        val c = PanCoverage()
+        c.markCaptured(c.update(10f))
+        c.markCaptured(c.update(35f))
+        c.update(30f)
+        assertEquals(32f, c.nextTargetOffsetDeg(27f, 1f), 0.01f)
+    }
+
+    @Test
+    fun `cekim araliginda sola donerken sonraki hedef sola gecer`() {
+        val c = PanCoverage()
+        c.markCaptured(c.update(0f))
+        c.update(50f).also { c.markCaptured(it) }
+        c.update(40f)
+        assertEquals(-1f, c.directionOfTravel)
+        assertEquals(-67f, c.nextTargetOffsetDeg(27f, c.directionOfTravel), 0.01f)
+    }
 }
 
 class ShotMatcherTest {

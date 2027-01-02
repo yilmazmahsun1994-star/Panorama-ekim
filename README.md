@@ -3,13 +3,14 @@
 **Hedef Donanım:** Poco X7 Pro (MediaTek Dimensity 8400, 12 GB RAM, Mali-G720 MC7) • Android 10+
 
 ## İndirme
-[ProPano-v1.1.0.apk](release/ProPano-v1.1.0.apk) (debug anahtarıyla imzalı; başka bir derleme yüklüyse önce kaldırın)
+[ProPano-v1.2.0.apk](release/ProPano-v1.2.0.apk) (debug anahtarıyla imzalı; başka bir derleme yüklüyse önce kaldırın)
 
 ## Özellikler
 - **13 MP kareler:** Camera2 ile her kare, 3072×4096'ya en yakın 4:3 sensör çözünürlüğünde JPEG (%98) olarak yakalanır.
 - **AE/AWB/AF kilidi:** Panorama başladığında pozlama, beyaz dengesi ve odak kilitlenir. Kalan parlaklık farkı kare kare ölçülüp dengelenir.
 - **Sensör destekli otomatik çekim:** Adım açısı, kameranın gerçek görüş açısının %55'idir (~%45 örtüşme). Sağa da sola da dönebilirsiniz. *EK KARE ÇEK* ile elle de kare eklenir.
-- **Hizalama:** Jiroskop tahmini, 1/8 ölçekten tam çözünürlüğe inen normalize korelasyonla 1 piksel adımına inceltilir. Dokusuz sahnede jiroskop tahmini kullanılır.
+- **Hizalama:** Jiroskop tahmini, 1/8 ölçekten tam çözünürlüğe yoğunlaştırılmış normalize korelasyonla inceltilir. Dokusuz sahnede jiroskop tahmini kullanılır.
+- **Eğim ve çekim kılavuzu:** Uçak tipi yatış/pitch çizgileri ve sonraki çekim konumuna yaklaşmayı gösteren sarı hedef ile merkez yüzdesi.
 - **GPU:** OpenGL ES 3 ile silindirik projeksiyon. GPU hata verirse aynı işlem CPU'da yapılır.
 - **CPU/RAM:** Hizalama ve harmanlama tüm çekirdeklere bölünür. Sonuç 16 satırlık bantlar halinde hesaplanır; Java heap kullanımı panorama genişliğiyle patlamaz.
 - **Çıktı:** `DCIM/ProPano` klasörüne HEIC veya JPEG (%98). 16.384 pikselden geniş panoramalar ya da HEIC kodlayıcının reddettiği boyutlar otomatik olarak JPEG kaydedilir.

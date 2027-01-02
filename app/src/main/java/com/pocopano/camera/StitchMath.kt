@@ -137,11 +137,11 @@ object FrameAligner {
             -limit..limit
         }
 
-        var best = searchParallel(l, r, dxRange, -maxDy..maxDy, stride = (l.width / 128).coerceAtLeast(1))
+        var best = searchParallel(l, r, dxRange, -maxDy..maxDy, stride = (l.width / 256).coerceAtLeast(1))
             ?: return Alignment(expectedDx ?: 0, 0, -1.0, 1f)
         val gain = best.gain
         for (level in top - 1 downTo 0) {
-            best = refine(left.levels[level], right.levels[level], best, stride = (12 shr level).coerceAtLeast(3))
+            best = refine(left.levels[level], right.levels[level], best, stride = (4 shr level).coerceAtLeast(1))
         }
         return Alignment(best.dx, best.dy, best.score, gain)
     }

@@ -5,6 +5,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import kotlin.math.abs
 import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.max
@@ -35,10 +36,16 @@ class PanCoverage {
     private var yaw = 0f
     private var minYaw: Float? = null
     private var maxYaw: Float? = null
+    var directionOfTravel = 1f
+        private set
 
     /** ±180° sınırındaki sıçramayı gidererek sürekli yaw değerini döndürür. */
     fun update(rawYaw: Float): Float {
-        lastRawYaw?.let { yaw += normalize(rawYaw - it) }
+        lastRawYaw?.let {
+            val delta = normalize(rawYaw - it)
+            yaw += delta
+            if (abs(delta) >= 0.2f) directionOfTravel = if (delta > 0f) 1f else -1f
+        }
         lastRawYaw = rawYaw
         return yaw
     }
@@ -61,6 +68,16 @@ class PanCoverage {
     }
 
     fun sweepDeg(): Float = (maxYaw ?: 0f) - (minYaw ?: 0f)
+
+    /** Current camera yaw to the next shot position, beyond the captured edge in [direction]. */
+    fun nextTargetOffsetDeg(stepDeg: Float, direction: Float): Float {
+        val targetYaw = if (direction >= 0f) {
+            (maxYaw ?: yaw) + stepDeg
+        } else {
+            (minYaw ?: yaw) - stepDeg
+        }
+        return targetYaw - yaw
+    }
 
     private fun normalize(angle: Float): Float {
         var a = angle
