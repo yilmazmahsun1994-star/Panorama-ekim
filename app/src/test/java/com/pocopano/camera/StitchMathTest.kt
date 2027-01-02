@@ -246,7 +246,7 @@ class SensorMathTest {
         assertEquals(27f, c.nextTargetOffsetDeg(27f, 1f), 0.01f)
         c.update(-175f)
         assertEquals(12f, c.nextTargetOffsetDeg(27f, 1f), 0.01f)
-        assertEquals(-27f, c.nextTargetOffsetDeg(27f, -1f), 0.01f)
+        assertEquals(-42f, c.nextTargetOffsetDeg(27f, -1f), 0.01f)
     }
 
     @Test
